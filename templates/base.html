@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block titulo %}Estoque{% endblock %} · Estoque</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --card: #ffffff; --text: #1d2330; --muted: #6b7280; --line: #e5e7eb;
+    --accent: #2563eb; --green: #16a34a; --red: #dc2626; --amber: #d97706;
+    --green-bg: #dcfce7; --red-bg: #fee2e2; --amber-bg: #fef3c7;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f1218; --card: #181c24; --text: #e6e8ec; --muted: #9aa1ad; --line: #2a303b;
+      --accent: #60a5fa; --green: #4ade80; --red: #f87171; --amber: #fbbf24;
+      --green-bg: #12301d; --red-bg: #3a1717; --amber-bg: #3a2c0d;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  header { background: var(--card); border-bottom: 1px solid var(--line); }
+  header .wrap { display: flex; align-items: center; gap: 24px; height: 56px; }
+  header strong { font-size: 17px; }
+  nav a { color: var(--muted); text-decoration: none; margin-right: 18px; font-weight: 500; }
+  nav a.ativo, nav a:hover { color: var(--text); }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 0 16px; }
+  main.wrap { padding-top: 24px; padding-bottom: 48px; }
+  h1 { font-size: 22px; margin: 0 0 18px; }
+  h2 { font-size: 16px; margin: 0 0 12px; }
+  .grid { display: grid; gap: 16px; }
+  .kpis { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); margin-bottom: 16px; }
+  .duas { grid-template-columns: 2fr 1fr; }
+  @media (max-width: 860px) { .duas { grid-template-columns: 1fr; } }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 18px; min-width: 0; }
+  .kpi .rotulo { color: var(--muted); font-size: 13px; }
+  .kpi .valor { font-size: 28px; font-weight: 650; font-variant-numeric: tabular-nums; }
+  .tabela { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+  th { color: var(--muted); font-weight: 500; font-size: 13px; }
+  td.n, th.n { text-align: right; }
+  .tag { display: inline-block; padding: 1px 8px; border-radius: 99px; font-size: 12px; font-weight: 600; }
+  .entrada { background: var(--green-bg); color: var(--green); }
+  .saida { background: var(--red-bg); color: var(--red); }
+  .ajuste { background: var(--amber-bg); color: var(--amber); }
+  .baixo { color: var(--red); font-weight: 600; }
+  .muted { color: var(--muted); }
+  input, select, button { font: inherit; color: var(--text); background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; }
+  input[type=number] { width: 90px; }
+  button { cursor: pointer; background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 500; }
+  button.sec { background: transparent; color: var(--text); border-color: var(--line); }
+  button.perigo { background: transparent; color: var(--red); border-color: var(--line); }
+  form.linha { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .flash { padding: 10px 14px; border-radius: 8px; margin-bottom: 14px; }
+  .flash.ok { background: var(--green-bg); color: var(--green); }
+  .flash.erro { background: var(--red-bg); color: var(--red); }
+  details summary { cursor: pointer; color: var(--accent); }
+  .ao-vivo { margin-left: auto; font-size: 13px; color: var(--green); white-space: nowrap; }
+  .ao-vivo::before { content: "●"; margin-right: 4px; animation: pulsa 2s infinite; }
+  .ao-vivo.off { color: var(--muted); }
+  .ao-vivo.off::before { animation: none; }
+  @keyframes pulsa { 50% { opacity: .3; } }
+  .aviso-vivo { position: fixed; bottom: 16px; left: 50%; transform: translate(-50%, 20px); opacity: 0;
+    background: var(--text); color: var(--bg); padding: 8px 16px; border-radius: 99px; font-size: 14px;
+    transition: opacity .3s, transform .3s; pointer-events: none; z-index: 10; }
+  .aviso-vivo.mostra { opacity: 1; transform: translate(-50%, 0); }
+  .destaque { animation: destaca 2.5s ease-out; }
+  @keyframes destaca { from { background: var(--amber-bg); } to { background: transparent; } }
+  @media print {
+    header, .noprint { display: none !important; }
+    body { background: #fff; color: #000; }
+    .card { border: none; padding: 0; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <strong>📦 Estoque</strong>
+    <nav>
+      <a href="{{ url_for('dashboard') }}" class="{{ 'ativo' if request.endpoint == 'dashboard' }}">Dashboard</a>
+      <a href="{{ url_for('produtos') }}" class="{{ 'ativo' if request.endpoint == 'produtos' }}">Produtos</a>
+      <a href="{{ url_for('relatorio') }}" class="{{ 'ativo' if request.endpoint == 'relatorio' }}">Relatório</a>
+    </nav>
+    <span id="ao-vivo" class="ao-vivo" hidden title="Esta página se atualiza sozinha quando o estoque muda">ao vivo</span>
+  </div>
+</header>
+<div id="aviso-vivo" class="aviso-vivo" role="status">Estoque atualizado</div>
+<main class="wrap">
+  {% for cat, msg in get_flashed_messages(with_categories=true) %}
+    <div class="flash {{ cat }}">{{ msg }}</div>
+  {% endfor %}
+  {% block conteudo %}{% endblock %}
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script>
+  // Gráfico do dashboard (redesenhado a cada atualização automática)
+  let grafico = null;
+  function desenharGrafico() {
+    const el = document.getElementById('grafico');
+    const dados = document.getElementById('dados-grafico');
+    if (grafico) { grafico.destroy(); grafico = null; }
+    if (!el || !dados || !window.Chart) return;
+    const d = JSON.parse(dados.textContent);
+    const css = getComputedStyle(document.documentElement);
+    const cor = n => css.getPropertyValue(n).trim();
+    grafico = new Chart(el, {
+      type: 'bar',
+      data: {
+        labels: d.labels,
+        datasets: [
+          { label: 'Entradas', data: d.entradas, backgroundColor: cor('--green'), borderRadius: 3 },
+          { label: 'Saídas', data: d.saidas, backgroundColor: cor('--red'), borderRadius: 3 }
+        ]
+      },
+      options: {
+        animation: false,
+        maintainAspectRatio: false,
+        plugins: { legend: { labels: { color: cor('--muted') } } },
+        scales: {
+          x: { ticks: { color: cor('--muted'), maxRotation: 0, autoSkip: true }, grid: { display: false } },
+          y: { beginAtZero: true, ticks: { color: cor('--muted') }, grid: { color: cor('--line') } }
+        }
+      }
+    });
+  }
+  desenharGrafico();
+
+  // Atualização automática: a cada 3 s pergunta ao servidor se o estoque mudou;
+  // se mudou, busca a página de novo e troca só o conteúdo, sem recarregar.
+  (function () {
+    if (!document.querySelector('[data-ao-vivo]')) return;
+    const status = document.getElementById('ao-vivo');
+    const aviso = document.getElementById('aviso-vivo');
+    status.hidden = false;
+    let versao = null, ocupado = false;
+
+    async function atualizar() {
+      const r = await fetch(location.href, { cache: 'no-store' });
+      const doc = new DOMParser().parseFromString(await r.text(), 'text/html');
+      const novo = doc.querySelector('main');
+      if (!novo) return;
+      const main = document.querySelector('main');
+      // destaca os números e linhas que mudaram
+      const antes = new Set([...main.querySelectorAll('.valor, tr')].map(e => e.textContent));
+      main.innerHTML = novo.innerHTML;
+      main.querySelectorAll('.valor, tr').forEach(e => {
+        if (!antes.has(e.textContent)) e.classList.add('destaque');
+      });
+      desenharGrafico();
+      aviso.classList.add('mostra');
+      setTimeout(() => aviso.classList.remove('mostra'), 2500);
+    }
+
+    async function checar() {
+      if (document.hidden || ocupado) return;
+      ocupado = true;
+      try {
+        const r = await fetch('/api/versao', { cache: 'no-store' });
+        const v = (await r.json()).versao;
+        if (versao !== null && v !== versao) await atualizar();
+        versao = v;
+        status.classList.remove('off');
+        status.textContent = 'ao vivo';
+      } catch (e) {
+        status.classList.add('off');
+        status.textContent = 'sem conexão';
+      } finally {
+        ocupado = false;
+      }
+    }
+
+    checar();
+    setInterval(checar, 3000);
+    document.addEventListener('visibilitychange', checar);
+  })();
+</script>
+</body>
+</html>

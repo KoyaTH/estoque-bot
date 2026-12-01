@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block titulo %}Produtos{% endblock %}
+{% block conteudo %}
+<h1>Produtos</h1>
+
+<div class="grid duas" style="margin-bottom:16px">
+  <div class="card">
+    <h2>Cadastrar produto</h2>
+    <form class="linha" method="post" action="{{ url_for('produto_novo') }}">
+      <input name="nome" placeholder="Nome (ex.: Coca-Cola 2L)" required style="flex:1;min-width:200px">
+      <input name="unidade" placeholder="un" value="un" style="width:70px" title="Unidade: un, kg, cx, L...">
+      <input name="quantidade" type="number" step="any" min="0" placeholder="Qtd. inicial">
+      <input name="estoque_minimo" type="number" step="any" min="0" placeholder="Mínimo">
+      <input name="categoria" placeholder="Categoria" style="width:130px">
+      <button>Cadastrar</button>
+    </form>
+  </div>
+  <div class="card">
+    <h2>Importar planilha (CSV)</h2>
+    <form class="linha" method="post" action="{{ url_for('produtos_importar') }}" enctype="multipart/form-data">
+      <input type="file" name="arquivo" accept=".csv,text/csv" required>
+      <button>Importar</button>
+    </form>
+    <p class="muted" style="margin:8px 0 0;font-size:13px">Colunas: <code>nome</code>, <code>unidade</code>, <code>quantidade</code>, <code>estoque_minimo</code>, <code>categoria</code>. No Excel: Salvar como → CSV.</p>
+  </div>
+</div>
+
+<div class="card tabela">
+  {% if produtos %}
+  <table>
+    <tr><th>Produto</th><th>Categoria</th><th class="n">Saldo</th><th class="n">Mínimo</th><th>Movimentar</th><th></th></tr>
+    {% for p in produtos %}
+    <tr>
+      <td><strong>{{ p.nome }}</strong></td>
+      <td class="muted">{{ p.categoria }}</td>
+      <td class="n {{ 'baixo' if p.estoque_minimo and p.quantidade <= p.estoque_minimo }}">{{ p.quantidade|fmt }} {{ p.unidade }}</td>
+      <td class="n muted">{{ p.estoque_minimo|fmt }}</td>
+      <td>
+        <form class="linha" method="post" action="{{ url_for('produto_movimentar', pid=p.id) }}">
+          <select name="tipo">
+            <option value="entrada">+ Entrada</option>
+            <option value="saida">− Saída</option>
+            <option value="ajuste">= Definir saldo</option>
+          </select>
+          <input name="quantidade" type="number" step="any" min="0" required placeholder="Qtd.">
+          <button class="sec">OK</button>
+        </form>
+      </td>
+      <td>
+        <details>
+          <summary>Editar</summary>
+          <form class="linha" method="post" action="{{ url_for('produto_editar', pid=p.id) }}" style="margin-top:8px">
+            <input name="nome" value="{{ p.nome }}" required>
+            <input name="unidade" value="{{ p.unidade }}" style="width:70px">
+            <input name="estoque_minimo" type="number" step="any" min="0" value="{{ p.estoque_minimo|fmt|replace(',', '.') }}">
+            <input name="categoria" value="{{ p.categoria }}" placeholder="Categoria" style="width:120px">
+            <button>Salvar</button>
+          </form>
+          <form method="post" action="{{ url_for('produto_excluir', pid=p.id) }}" style="margin-top:8px"
+                onsubmit="return confirm('Excluir {{ p.nome }} e todo o histórico dele? Não dá para desfazer.')">
+            <button class="perigo">Excluir produto</button>
+          </form>
+        </details>
+      </td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% else %}
+  <p class="muted">Nenhum produto ainda. Cadastre acima, importe uma planilha, ou mande uma mensagem pro bot — ele cadastra produtos novos (sempre perguntando antes).</p>
+  {% endif %}
+</div>
+{% endblock %}

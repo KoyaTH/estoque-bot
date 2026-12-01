@@ -1,0 +1,4 @@
+.env
+.venv/
+estoque.db
+__pycache__/

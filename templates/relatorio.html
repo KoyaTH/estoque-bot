@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block titulo %}Relatório{% endblock %}
+{% block conteudo %}
+<h1>Relatório de estoque</h1>
+
+<form class="linha noprint card" method="get" style="margin-bottom:16px">
+  <label>De <input type="date" name="de" value="{{ de }}"></label>
+  <label>Até <input type="date" name="ate" value="{{ ate }}"></label>
+  <button>Filtrar</button>
+  <a href="{{ url_for('relatorio_csv', de=de, ate=ate) }}"><button type="button" class="sec">⬇ Baixar CSV (Excel)</button></a>
+  <button type="button" class="sec" onclick="window.print()">🖨 Imprimir / PDF</button>
+</form>
+
+<p class="muted">Período: {{ de[8:10] }}/{{ de[5:7] }}/{{ de[:4] }} a {{ ate[8:10] }}/{{ ate[5:7] }}/{{ ate[:4] }} · gerado em {{ gerado.strftime('%d/%m/%Y %H:%M') }}</p>
+
+<div class="grid kpis">
+  <div class="card kpi"><div class="rotulo">Total de entradas</div><div class="valor" style="color:var(--green)">{{ totais.entradas|fmt }}</div></div>
+  <div class="card kpi"><div class="rotulo">Total de saídas</div><div class="valor" style="color:var(--red)">{{ totais.saidas|fmt }}</div></div>
+  <div class="card kpi"><div class="rotulo">Movimentações</div><div class="valor">{{ totais.movimentacoes }}</div></div>
+  <div class="card kpi"><div class="rotulo">Produtos movimentados</div><div class="valor">{{ totais.produtos_movimentados }}</div></div>
+</div>
+
+{% if por_origem %}
+<p class="muted">Registrado via: {% for o, n in por_origem.items() %}{{ o }} ({{ n }}){% if not loop.last %} · {% endif %}{% endfor %}</p>
+{% endif %}
+
+<div class="card tabela" style="margin-bottom:16px">
+  <h2>Resumo por produto</h2>
+  <table>
+    <tr><th>Produto</th><th class="n">Entradas</th><th class="n">Saídas</th><th class="n">Ajustes</th><th class="n">Saldo atual</th><th class="n">Mínimo</th></tr>
+    {% for r in resumo %}
+    <tr>
+      <td>{{ r.nome }}</td>
+      <td class="n">{{ r.entradas|fmt if r.entradas else '—' }}</td>
+      <td class="n">{{ r.saidas|fmt if r.saidas else '—' }}</td>
+      <td class="n">{{ r.ajustes|fmt if r.ajustes else '—' }}</td>
+      <td class="n"><strong>{{ r.saldo|fmt }}</strong> {{ r.unidade }}</td>
+      <td class="n muted">{{ r.estoque_minimo|fmt }}</td>
+    </tr>
+    {% else %}
+    <tr><td colspan="6" class="muted">Nenhum produto cadastrado.</td></tr>
+    {% endfor %}
+  </table>
+</div>
+
+<div class="card tabela">
+  <h2>Movimentações do período</h2>
+  {% if movs %}
+  <table>
+    <tr><th>Quando</th><th>Produto</th><th>Tipo</th><th class="n">Qtd.</th><th class="n">Saldo após</th><th>Via</th><th>Quem</th><th>Mensagem</th></tr>
+    {% for m in movs %}
+    <tr>
+      <td class="muted">{{ m.criado_em|data }}</td>
+      <td>{{ m.produto }}</td>
+      <td><span class="tag {{ m.tipo }}">{{ m.tipo }}</span></td>
+      <td class="n">{{ m.quantidade|fmt }} {{ m.unidade }}</td>
+      <td class="n">{{ m.saldo_apos|fmt }}</td>
+      <td class="muted">{{ m.origem }}</td>
+      <td class="muted">{{ m.usuario }}</td>
+      <td class="muted" style="max-width:280px">{{ m.observacao }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% else %}<p class="muted">Nenhuma movimentação no período.</p>{% endif %}
+</div>
+<div data-ao-vivo hidden></div>
+{% endblock %}

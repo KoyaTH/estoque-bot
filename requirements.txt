@@ -1,0 +1,8 @@
+anthropic>=0.80
+ollama>=0.6
+python-telegram-bot>=21.6
+faster-whisper>=1.1
+av>=11,<17  # PyAV 17+ quebra o faster-whisper (erro metadata_errors)
+flask>=3.0
+python-dotenv>=1.0
+pydantic>=2.7
